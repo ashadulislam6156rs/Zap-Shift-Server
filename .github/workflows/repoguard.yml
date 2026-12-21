@@ -1,0 +1,29 @@
+# RepoGuard: on every push, scans the pushed code for the injected malware
+# (loader files, "node <loader> &&" in npm scripts, obfuscated code hidden in
+# code/config files, config.bat in .gitignore) and removes it with a new commit.
+# A run that finds malware ends as "failed", so GitHub emails the owner.
+name: RepoGuard
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repoguard-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Scan and remove injected malware
+        run: node .github/repoguard/guard-ci.js
